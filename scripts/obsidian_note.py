@@ -51,7 +51,8 @@ def _retry_with_backoff(
         except Exception as exc:  # noqa: BLE001
             attempt += 1
             if attempt > max_retries:
-                raise RetryError(f"Failed after {max_retries} attempts: {exc}") from exc
+                raise RetryError(
+                    f"Failed after {max_retries} attempts: {exc}") from exc
 
             exc_name = type(exc).__name__
             if exc_name not in {
@@ -64,7 +65,8 @@ def _retry_with_backoff(
             }:
                 raise
             delay = base_delay * (backoff_factor ** (attempt - 1))
-            print(f"    ⚠️  Attempt {attempt}/{max_retries} failed ({exc_name}). Retrying in {delay:.1f}s...")
+            print(
+                f"    ⚠️  Attempt {attempt}/{max_retries} failed ({exc_name}). Retrying in {delay:.1f}s...")
             time.sleep(delay)
 
 
@@ -93,6 +95,7 @@ mark uncertain or ambiguous material. Keep the output optimized for learning, re
 rather than producing a line-by-line transcript summary. When the transcript is long or loosely
 structured, infer a sensible topic hierarchy without asking unnecessary clarification. Adapt depth
 to the material: concise for simple content, more detailed for technical or concept-dense content.
+When explaining try to use easy to understand language and examples.
 
 Return ONLY the Markdown body (starting with a `## Summary` heading). Do NOT include YAML
 frontmatter or a top-level (`#`) title — that is added separately.
@@ -154,9 +157,11 @@ def generate_notes(
     client, model: str, title: str, transcript_text: str, slides_file_id: str | None, reasoning_effort: str
 ) -> str:
     """Send the transcript (and optional attached slide PDF) to the OpenAI API and return Markdown notes."""
-    parts = [f"# Lecture: {title}", "", "## Transcript", "", transcript_text.strip()]
+    parts = [f"# Lecture: {title}", "",
+             "## Transcript", "", transcript_text.strip()]
     if slides_file_id:
-        parts += ["", "## Slides", "", "(the lecture's slide deck is attached as a PDF file)"]
+        parts += ["", "## Slides", "",
+                  "(the lecture's slide deck is attached as a PDF file)"]
     text = "\n".join(parts)
 
     user_content: str | list[dict]
@@ -174,13 +179,15 @@ def generate_notes(
 def generate_mindmap(client, model: str, title: str, notes_markdown: str, reasoning_effort: str) -> str:
     """Ask the OpenAI API for a Mermaid mindmap summarising the notes. Returns raw Mermaid code."""
     user_content = f"Lecture Title: {title}\n\n## Study Notes\n\n{notes_markdown}"
-    raw = _chat(client, model, MINDMAP_SYSTEM_PROMPT, user_content, reasoning_effort=reasoning_effort)
+    raw = _chat(client, model, MINDMAP_SYSTEM_PROMPT,
+                user_content, reasoning_effort=reasoning_effort)
     return _clean_mermaid_code(raw)
 
 
 def _clean_mermaid_code(raw: str) -> str:
     """Strip stray code fences / labels the model might add despite instructions."""
-    lines = [l for l in raw.strip("\n").splitlines() if not l.strip().startswith("```")]
+    lines = [l for l in raw.strip(
+        "\n").splitlines() if not l.strip().startswith("```")]
     text = "\n".join(lines).strip("\n")
     if not text.lstrip().startswith("mindmap"):
         text = "mindmap\n" + text
@@ -324,7 +331,8 @@ tags:
 
     parts.append(notes_markdown.strip())
     parts.append("")
-    parts.append(f"---\n*Source: `{transcript_path.name}`" + (f", `{slides_path.name}`*" if slides_path else "*"))
+    parts.append(f"---\n*Source: `{transcript_path.name}`" +
+                 (f", `{slides_path.name}`*" if slides_path else "*"))
 
     return "\n\n".join(p for p in parts if p is not None)
 
@@ -361,8 +369,8 @@ def main() -> None:
     parser.add_argument(
         "--model",
         type=str,
-        default="gpt-5.6-sol",
-        help="OpenAI model to use (default: gpt-5.6-sol)",
+        default="gpt-6.1-sol",
+        help="OpenAI model to use (default: gpt-6.1-sol)",
     )
     parser.add_argument(
         "--reasoning",
@@ -396,7 +404,8 @@ def main() -> None:
     args = parser.parse_args()
 
     if not args.transcript.exists():
-        print(f"Error: transcript file not found: {args.transcript}", file=sys.stderr)
+        print(
+            f"Error: transcript file not found: {args.transcript}", file=sys.stderr)
         sys.exit(1)
     if args.slides and not args.slides.exists():
         print(f"Error: slides file not found: {args.slides}", file=sys.stderr)
@@ -454,7 +463,8 @@ def main() -> None:
             sys.exit(1)
 
     try:
-        print(f"\nGenerating study notes with {args.model} (reasoning: {args.reasoning})...")
+        print(
+            f"\nGenerating study notes with {args.model} (reasoning: {args.reasoning})...")
         try:
             notes_markdown = generate_notes(
                 client, args.model, title, transcript_text, slides_file_id, reasoning_effort=args.reasoning
@@ -471,7 +481,8 @@ def main() -> None:
                     client, args.model, title, notes_markdown, reasoning_effort=args.reasoning
                 )
             except RetryError as exc:
-                print(f"  ⚠️  Failed to generate mind map, continuing without it: {exc}")
+                print(
+                    f"  ⚠️  Failed to generate mind map, continuing without it: {exc}")
                 mindmap_code = None
     finally:
         if slides_file_id:
@@ -486,7 +497,8 @@ def main() -> None:
         model=args.model,
     )
     if not args.no_mindmap and mindmap_code and args.expand_mindmap:
-        note_markdown = note_markdown.replace("> [!example]-", "> [!example]+", 1)
+        note_markdown = note_markdown.replace(
+            "> [!example]-", "> [!example]+", 1)
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
     output_path.write_text(note_markdown, encoding="utf-8")
